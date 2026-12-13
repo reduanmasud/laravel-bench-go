@@ -19,3 +19,5 @@
 /storage/framework/air
 /storage/framework/air-queue
 Thumbs.db
+/bench/pageload/node_modules
+/bench/results
