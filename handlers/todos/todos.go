@@ -1,6 +1,8 @@
 package todos
 
 import (
+	"strings"
+
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -20,16 +22,29 @@ func (f *StoreTodo) Rules() validation.Rules {
 	)
 }
 
+type todoSearch struct {
+	Search string `json:"search"`
+}
+
 func Index(r *web.Request) *web.Response {
+	var params todoSearch
+	if err := r.QueryInto(&params); err != nil {
+		return web.Fail(err)
+	}
+	search := strings.TrimSpace(params.Search)
+
 	todos, err := model.Query[models.Todo]().
-		OrderByDesc("created_at").
+		When(search != "", func(q *model.Builder[models.Todo]) *model.Builder[models.Todo] {
+			return q.Where("title", "like", "%"+search+"%")
+		}).
 		OrderByDesc("id").
+		Limit(models.TodoPageSize).
 		Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Todos/Index", inertia.Props{"todos": todos})
+	return inertia.Render("Todos/Index", inertia.Props{"search": search, "todos": todos})
 }
 
 func Store(r *web.Request) *web.Response {
